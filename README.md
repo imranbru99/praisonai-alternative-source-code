@@ -209,6 +209,7 @@ Run the checks with `go vet ./... && go test ./...`. They need no model and no n
 - One server process per database. SQLite suits small and medium teams, not multi-server clusters.
 - Paid plans last one month and are renewed by a new payment. There is no automatic card renewal.
 - The Docker files are provided as a starting point and were not run in the release checks.
+- It was not run behind a real reverse proxy in the release checks. Check after the setup that limits count each visitor and not the proxy.
 - Stripe and email need your own accounts and keys. Test them with your credentials before launch.
 - The terms and privacy pages are templates and need legal review.
 
