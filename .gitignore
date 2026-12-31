@@ -1,0 +1,10 @@
+/data/
+/server
+/bin/
+*.db
+*.db-*
+.env
+/callsheet
+.callsheet/
+/out/
+/examples/out/

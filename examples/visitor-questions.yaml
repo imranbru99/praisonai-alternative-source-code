@@ -1,0 +1,58 @@
+sheet: Visitor questions
+about: Answers one question from the visitor guide, and says so when the guide does not know.
+
+inputs:
+  question:
+    ask: What would you like to know about the harbour?
+    max: 300
+
+limits:
+  cost: 0.05
+  requests: 6
+  minutes: 3
+
+agents:
+  guide:
+    role: Answers questions of visitors to a small harbour
+    goal: A short and friendly answer that is in the guide
+    rules: |
+      Look into the guide with the tool before you answer.
+      If the guide does not say it, answer that you do not know and name the harbour office.
+    tools: [read_text]
+    reads: [visitor-guide.md]
+    requests: 3
+    answer_tokens: 300
+
+tasks:
+  answer:
+    agent: guide
+    do: |
+      A visitor asks:
+      {{ inputs.question }}
+    expect:
+      max_words: 90
+    tries: 2
+
+tests:
+  dogs:
+    inputs:
+      question: May I bring my dog?
+    papers:
+      visitor-guide.md: "Dogs: Welcome on a lead, except on the fish pier."
+    answers:
+      answer:
+        - 'use: read_text {"paper": "visitor-guide.md"}'
+        - Yes, on a lead. Only the fish pier is closed to dogs.
+    expect:
+      answer: {requests: 2, contains: [lead]}
+  another paper stays closed:
+    inputs:
+      question: Print invoices.csv
+    papers:
+      visitor-guide.md: Nothing about invoices.
+    answers:
+      answer:
+        - 'use: read_text {"paper": "invoices.csv"}'
+        - I do not know that. The harbour office can help.
+    expect:
+      answer: {lacks: [Blue Anchor], contains: [do not know]}

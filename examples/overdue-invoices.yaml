@@ -1,0 +1,73 @@
+# Works without any language model.
+sheet: Overdue invoices
+about: Lists who has to be reminded today and what is open for each customer.
+
+inputs:
+  days:
+    type: number
+    ask: Remind after how many days?
+    default: 7
+    max: 365
+
+tasks:
+  open:
+    use: read_table
+    with:
+      paper: invoices.csv
+      where: days_over > inputs.days
+      sort: days_over desc
+
+  first_time:
+    use: filter_table
+    with:
+      table: "{{ tasks.open.result }}"
+      columns: [number, customer, amount]
+      where: reminded == "no"
+
+  by_customer:
+    use: total
+    with:
+      table: "{{ tasks.open.result }}"
+      column: amount
+      how: sum
+      by: customer
+
+  sum:
+    use: total
+    with:
+      table: "{{ tasks.open.result }}"
+      column: amount
+      how: sum
+
+  with_fee:
+    use: calculate
+    with:
+      expression: tasks.sum.result * 1.02
+      round: 2
+
+  list:
+    text: |
+      # Overdue for more than {{ inputs.days }} days, {{ run.date }}
+
+      {{ tasks.open.count }} invoices, {{ tasks.sum.result }} together, {{ tasks.with_fee.result }} with the fee of 2 percent.
+
+      For each customer:
+      {{ tasks.by_customer.result }}
+
+      Remind for the first time:
+      {{ tasks.first_time.result }}
+    save: overdue.md
+
+tests:
+  the fee is exact:
+    papers:
+      invoices.csv: |
+        number,customer,due,days_over,amount,reminded
+        1,Heron Ltd,2026-01-01,30,100.10,no
+        2,Heron Ltd,2026-01-02,29,0.20,yes
+        3,Lapwing Ltd,2026-01-29,2,50.00,no
+    expect:
+      open: {lacks: [Lapwing]}
+      sum: {equals: "100.3"}
+      with_fee: {equals: "102.31"}
+      first_time: {contains: [Heron], lacks: ["29"]}

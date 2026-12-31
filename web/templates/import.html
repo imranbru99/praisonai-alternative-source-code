@@ -1,0 +1,10 @@
+{{define "page"}}{{template "apptop" .}}{{if .Out}}<div class="split"><div><h2 class="h0">What happened to each part</h2>{{if .Problem}}<div class="notice hot"><p>{{.Problem}}</p></div>{{end}}<div class="card scroll"><table><tr><th>Line</th><th></th><th>What</th></tr>{{range .Notes}}<tr><td>{{.Line}}</td><td>{{if .Taken}}<span class="st">Changed</span>{{else}}<span class="st s-failed">Left out</span>{{end}}</td><td class="wrapit"><bdi>{{.Text}}</bdi></td></tr>{{else}}<tr><td colspan="3">Everything was taken over as it was.</td></tr>{{end}}</table></div><details><summary>Your file</summary><div class="txt mono" dir="auto">{{.In}}</div></details></div><form method="post" action="/app/sheets"><input type="hidden" name="base" value="0"><div class="desk" style="grid-template-columns:1fr"><textarea name="text" spellcheck="false" wrap="off" aria-label="The new sheet">
+{{.Out}}</textarea></div><p class="row" style="margin-top:12px"><button class="btn">Store as a new sheet</button><small>Read it first. It asks a model as soon as it runs.</small></p></form></div>
+{{else}}<form method="post" class="form wide"><p>Paste a file with roles or agents and their tasks, as several agent programs use it. You get a sheet, and a list with the line of everything that was changed or left out. Nothing is stored until you say so.</p>{{if .Problem}}<div class="notice hot"><p>{{.Problem}}</p></div>{{end}}<label>The file<textarea name="text" rows="22" spellcheck="false" wrap="off" style="font:13px/1.6 var(--mono)" required placeholder="roles:
+  researcher:
+    role: Researcher
+    goal: Find facts about {topic}
+    tasks:
+      facts:
+        description: Collect ten facts about {topic}.">{{if .In}}
+{{.In}}{{end}}</textarea></label><button class="btn">Read it</button></form>{{end}}{{template "append" .}}{{end}}

@@ -1,0 +1,127 @@
+# The Monday page of the harbour office. Berth staff read it before seven.
+sheet: Harbour digest
+about: Turns last week's list of late ships into one page for the crews.
+
+inputs:
+  week:
+    ask: Which week is this about?
+    default: week 19
+  late_from:
+    type: number
+    ask: From how many minutes on is a ship late?
+    default: 30
+    max: 600
+
+limits:
+  cost: 0.40
+  requests: 8
+  minutes: 10
+
+agents:
+  writer:
+    role: Writes for the crews at the berths
+    goal: One page that a tired person understands in a minute
+    rules: |
+      Plain words and short sentences.
+      Name the ship, the berth and the minutes.
+    answer_tokens: 700
+  reader:
+    role: Reads every notice before it is pinned up
+    goal: Find what is wrong, missing or hard to understand
+    answer_tokens: 300
+    temperature: 0
+
+tasks:
+  late:
+    use: read_table
+    with:
+      paper: delays.csv
+      columns: [ship, berth, minutes, reason]
+      where: minutes >= inputs.late_from
+      sort: minutes desc
+
+  lost:
+    use: total
+    with:
+      table: "{{ tasks.late.result }}"
+      column: minutes
+      how: sum
+
+  style:
+    use: read_text
+    with: {paper: house-style.md}
+
+  quiet:
+    when: tasks.late.count == 0
+    text: No ship was late in {{ inputs.week }}.
+
+  digest:
+    when: tasks.late.count > 0
+    agent: writer
+    do: |
+      Write the digest for {{ inputs.week }}.
+
+      Ships that came late:
+      {{ tasks.late.result }}
+
+      Minutes lost together: {{ tasks.lost.result }}
+
+      How we write:
+      {{ tasks.style.result }}
+    expect:
+      max_words: 160
+      contains: ["{{ tasks.lost.result }}"]
+      numbers_from: [late, lost, style, inputs]
+    tries: 2
+
+  second_look:
+    when: tasks.late.count > 0
+    agent: reader
+    do: |
+      Does this digest agree with the list? Name every mistake, one on each line.
+      If there is none, answer with the one word none.
+
+      List:
+      {{ tasks.late.result }}
+
+      Digest:
+      {{ tasks.digest.result }}
+    expect: {as: lines, max_lines: 8}
+
+  page:
+    text: |
+      # Harbour digest, {{ inputs.week }}
+
+      {{ tasks.digest.result }}{{ tasks.quiet.result }}
+
+      Second look: {{ tasks.second_look.result }}
+    save: digest.md
+
+tests:
+  a week with late ships:
+    papers:
+      delays.csv: |
+        ship,berth,planned,minutes,reason
+        Marigold,3,2026-05-05 13:20,140,crane out of order
+        Tern,4,2026-05-04 07:15,25,fog
+        Good Hope,1,2026-05-04 09:00,95,waited for pilot
+      house-style.md: Say what happened first.
+    answers:
+      digest:
+        - Many ships were late.
+        - Marigold lost 140 minutes at berth 3 and Good Hope 95 at berth 1. That is 235 minutes together.
+      second_look: none
+    expect:
+      late: {lacks: [Tern]}
+      lost: {equals: "235"}
+      digest: {requests: 2, contains: [berth 3]}
+      quiet: {skipped: true}
+  a week without delays:
+    papers:
+      delays.csv: |
+        ship,berth,planned,minutes,reason
+        Tern,4,2026-05-04 07:15,25,fog
+      house-style.md: Say what happened first.
+    expect:
+      digest: {skipped: true, requests: 0}
+      page: {contains: [No ship was late]}

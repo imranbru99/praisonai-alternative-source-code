@@ -1,0 +1,75 @@
+sheet: Notice to crews
+about: One notice, written again for every group that has to act on it, and polished until it is short.
+
+inputs:
+  notice:
+    type: lines
+    ask: What is the notice?
+    max: 1500
+  groups:
+    type: lines
+    ask: Who has to act on it? One group on each line.
+    default: |
+      Crane drivers
+      Pilots
+      Ferry crews
+
+limits:
+  cost: 0.30
+  requests: 20
+  at_once: 3
+
+agents:
+  editor:
+    role: Editor at a harbour office
+    goal: Every group reads only what it has to do
+    rules: Never add a fact that is not in the notice.
+    answer_tokens: 400
+
+tasks:
+  short:
+    agent: editor
+    do: |
+      Write this notice in at most 40 words.
+      {{ inputs.notice }}
+
+      Your last version, if there is one:
+      {{ last }}
+    repeat:
+      until: count <= 4 and result != ""
+      most: 3
+
+  versions:
+    agent: editor
+    each: inputs.groups
+    most: 6
+    do: |
+      Write what {{ item }} have to do because of this notice, in one or two sentences.
+      {{ tasks.short.result }}
+    expect:
+      contains: ["{{ item }}"]
+      numbers_from: [short]
+    tries: 2
+    cache: true
+
+  sheet:
+    text: |
+      {{ tasks.short.result }}
+
+      {{ tasks.versions.result }}
+    save: notice.txt
+
+tests:
+  two groups:
+    inputs:
+      notice: Berth 3 stays closed on Tuesday from 6 to 14, the crane is repaired.
+      groups: |
+        Crane drivers
+        Pilots
+    answers:
+      short: Berth 3 is closed on Tuesday from 6 to 14. The crane is repaired.
+      versions:
+        - Crane drivers stay away from berth 3 on Tuesday from 6 to 14.
+        - Pilots bring no ship to berth 3 on Tuesday.
+    expect:
+      versions: {requests: 2, contains: [Pilots, Crane drivers]}

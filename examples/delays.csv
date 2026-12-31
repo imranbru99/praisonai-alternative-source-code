@@ -1,0 +1,11 @@
+ship,berth,planned,minutes,reason
+Marigold,2,2026-05-04 06:30,0,
+Tern,4,2026-05-04 07:15,25,fog
+Good Hope,1,2026-05-04 09:00,95,waited for pilot
+Lapwing,2,2026-05-05 05:45,0,
+Marigold,3,2026-05-05 13:20,140,crane at berth 3 out of order
+Osprey,4,2026-05-06 08:00,10,
+Tern,3,2026-05-06 11:30,75,crane at berth 3 out of order
+Good Hope,1,2026-05-07 09:00,0,
+Heron,2,2026-05-08 16:10,35,late papers
+Lapwing,4,2026-05-09 05:45,0,
